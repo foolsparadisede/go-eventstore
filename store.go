@@ -132,8 +132,11 @@ func (s *Store) CatchUp(ctx context.Context) error {
 	s.catchUp.Lock()
 	defer s.catchUp.Unlock()
 	for {
+		// ORDER BY qualifies tx_id: unqualified, it would name selectEvents'
+		// tx_id::text output column, sort IDs as text ("100" before "99") and
+		// skip the events_commit_order index.
 		rows, err := s.db.QueryContext(ctx, selectEvents+` WHERE (tx_id, position) > ($1::text::xid8, $2)
-			AND tx_id < pg_snapshot_xmin(pg_current_snapshot()) ORDER BY tx_id, position LIMIT `+strconv.Itoa(s.batchSize),
+			AND tx_id < pg_snapshot_xmin(pg_current_snapshot()) ORDER BY events.tx_id, events.position LIMIT `+strconv.Itoa(s.batchSize),
 			strconv.FormatUint(s.lastTx, 10), s.lastPos)
 		if err != nil {
 			return err
