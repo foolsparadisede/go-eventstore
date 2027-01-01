@@ -20,20 +20,8 @@ Requires PostgreSQL 14+ and Go 1.25+.
 
 ## Install
 
-The repository is private, so tell Go not to use the public proxy:
-
 ```sh
-go env -w GOPRIVATE=github.com/foolsparadisede/*
 go get github.com/foolsparadisede/go-eventstore@latest
-```
-
-In CI, give git a token that can read this repository, for example:
-
-```yaml
-- run: git config --global url."https://x-access-token:${{ secrets.GO_MODULES_TOKEN }}@github.com/".insteadOf "https://github.com/"
-- run: go mod download
-  env:
-    GOPRIVATE: github.com/foolsparadisede/*
 ```
 
 ## Schema
@@ -167,3 +155,7 @@ Integration tests need a PostgreSQL database; each test uses its own schema.
 ```sh
 EVENTSTORE_TEST_DATABASE_URL='postgres://postgres:password@localhost:5432/eventstore_test?sslmode=disable' go test -race ./...
 ```
+
+## License
+
+[GNU Lesser General Public License v2.1](LICENSE) (`LGPL-2.1-or-later`).
