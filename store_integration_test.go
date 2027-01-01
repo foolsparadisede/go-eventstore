@@ -106,3 +106,27 @@ func mapsEqual(a, b map[string][]int64) bool {
 	}
 	return true
 }
+
+// TestStoreTransactionIDOrder checks that the store reads transaction IDs in
+// numeric order: as text, "100" sorts before "99", and a batch that crossed
+// such a boundary would move the checkpoint past the events of transaction 99.
+func TestStoreTransactionIDOrder(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+	// Every cluster has used more than 100 transaction IDs, so both are below
+	// the snapshot's xmin and safe to read.
+	for _, e := range []struct{ id, tx string }{{"a", "99"}, {"b", "100"}} {
+		if _, err := db.Exec(`INSERT INTO events (stream_type, stream_id, version, type, data, metadata, tx_id)
+			VALUES ($1, $2, 1, 'Happened', '{}', '{"actor":{"type":"system"}}', $3::text::xid8)`, orderStream, e.id, e.tx); err != nil {
+			t.Fatal(err)
+		}
+	}
+	store, err := orderRegistry().Open(ctx, db, eventstore.WithBatchSize(1))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string][]int64{"a": {1}, "b": {1}}
+	if got := applied(store); !mapsEqual(got, want) {
+		t.Fatalf("applied %v, want %v", got, want)
+	}
+}

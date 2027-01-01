@@ -156,6 +156,27 @@ Integration tests need a PostgreSQL database; each test uses its own schema.
 EVENTSTORE_TEST_DATABASE_URL='postgres://postgres:password@localhost:5432/eventstore_test?sslmode=disable' go test -race ./...
 ```
 
+## Benchmarks
+
+`benchmark_test.go` measures replay (`Open`), `Load`, `StreamIDs`, `List`,
+`Sync`, appends (single, batched, concurrent, contended) and a whole command
+against a log of `EVENTSTORE_BENCH_EVENTS` events (default 1,000,000), seeded
+once per run in its own schema:
+
+```sh
+EVENTSTORE_TEST_DATABASE_URL='…' go test -run '^$' -bench . -benchmem
+```
+
+On pull requests, CI runs `.github/bench-compare.sh`, which runs the same
+benchmarks against the base commit and the head on one runner and fails when
+[benchstat](https://pkg.go.dev/golang.org/x/perf/cmd/benchstat) reports a
+significant regression: sec/op above +20%, or B/op or allocs/op above +10%.
+Run it locally with benchstat on `PATH`:
+
+```sh
+EVENTSTORE_TEST_DATABASE_URL='…' .github/bench-compare.sh origin/main
+```
+
 ## License
 
 [GNU Lesser General Public License v2.1](LICENSE) (`LGPL-2.1-or-later`).
